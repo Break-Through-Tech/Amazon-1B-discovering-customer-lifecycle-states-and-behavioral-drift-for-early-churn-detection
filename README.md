@@ -61,7 +61,7 @@ The source is the [Online Retail II dataset](https://archive.ics.uci.edu/dataset
 
 **5. Run the modeling workflow**
 
-Run these notebooks from the repository root, in order:
+Data paths in every notebook are relative to the repository root (for example `data/features_and_label.parquet`). Each notebook's first cell switches to the repository root if Jupyter or VS Code starts it inside `notebooks/`, so they run from either location. Run these notebooks in order:
 
 1. [`notebooks/01_outliers.ipynb`](notebooks/01_outliers.ipynb) prepares purchase transactions and writes `data/outliers_handled.parquet`.
 2. [`notebooks/03_features_and_label.ipynb`](notebooks/03_features_and_label.ipynb) builds the customer-month panel and writes `data/features_and_label.parquet`.
