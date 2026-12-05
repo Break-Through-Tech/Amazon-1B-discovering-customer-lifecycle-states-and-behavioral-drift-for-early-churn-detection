@@ -2,7 +2,7 @@
 
 ## Notebook and dataset flow
 
-The main pipeline starts with the Online Retail II transaction data. Each transaction row is cleaned and filtered in notebook 01; this handles missing values, outliers, and drops cancellations & non-product rows before the cleaned transaction dataset is saved to `data/outliers_handled.parquet`.
+The main pipeline starts with the Online Retail II transaction data. Each transaction row is cleaned and filtered in notebook 01; this handles missing values, outliers, and drops cancellations & non-product rows before the cleaned transaction dataset is saved to `data/outliers_handled.parquet`. The cleaned file has 776,591 purchase rows; cancellations and returns are removed, so they are not counted anywhere downstream.
 
 ```text
 data/online_retail_ii.parquet 

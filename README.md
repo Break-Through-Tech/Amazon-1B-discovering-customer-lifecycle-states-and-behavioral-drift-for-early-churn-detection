@@ -61,13 +61,18 @@ The source is the [Online Retail II dataset](https://archive.ics.uci.edu/dataset
 
 **5. Run the modeling workflow**
 
-Run these notebooks from the repository root, in order:
+Data paths in every notebook are relative to the repository root (for example `data/features_and_label.parquet`). Each notebook's first cell switches to the repository root if Jupyter or VS Code starts it inside `notebooks/`, so they run from either location. Run these notebooks in order:
 
 1. [`notebooks/01_outliers.ipynb`](notebooks/01_outliers.ipynb) prepares purchase transactions and writes `data/outliers_handled.parquet`.
 2. [`notebooks/03_features_and_label.ipynb`](notebooks/03_features_and_label.ipynb) builds the customer-month panel and writes `data/features_and_label.parquet`.
-3. [`notebooks/06_model_training.ipynb`](notebooks/06_model_training.ipynb) tunes tabular models and benchmarks CNN/GRU sequence models on a later-month holdout.
+3. [`notebooks/08_drift_features_monthly.ipynb`](notebooks/08_drift_features_monthly.ipynb) sections 1–4 build per-customer-month behavioral drift features and write `data/drift_features_monthly.parquet`.
+4. [`notebooks/06_model_training.ipynb`](notebooks/06_model_training.ipynb) tunes tabular models, benchmarks CNN/GRU sequence models on a later-month holdout, builds lifecycle-state features (K-Means fit on training months), and saves `data/lifecycle_features.parquet` and `data/tuned_models.joblib`.
+5. Rerun [`notebooks/08_drift_features_monthly.ipynb`](notebooks/08_drift_features_monthly.ipynb): section 5 retrains the tuned models on the original features, then with drift features, then with lifecycle states added, and compares them on the held-out months.
+6. [`notebooks/10_risk_scoring_and_summaries.ipynb`](notebooks/10_risk_scoring_and_summaries.ipynb) refits the tuned XGBoost on 90-day and drift-change features, explains it with SHAP, writes the scoring table `data/risk_scores.parquet` (probability, lifecycle state, top SHAP reasons, drift values), measures the early-warning horizon, and generates template-based risk summaries in `data/risk_summaries.parquet`.
 
-The other notebooks provide separate standardization, EDA, and visualization work. The modeling path reads `outliers_handled.parquet` directly; rerun notebook 03 whenever feature or label logic changes.
+[`notebooks/09_clustering.ipynb`](notebooks/09_clustering.ipynb) explores the lifecycle-state clustering methods (HDBSCAN, K-Means, Gaussian Mixture). The other notebooks provide separate standardization, EDA, and visualization work.
+
+On macOS, XGBoost needs the OpenMP runtime: run `brew install libomp` once if importing `xgboost` fails with a `libomp.dylib` error. The modeling path reads `outliers_handled.parquet` directly; rerun notebook 03 whenever feature or label logic changes.
 
 ---
 
@@ -104,11 +109,15 @@ This work is intentionally staged on a review branch before merging into the mai
 
 ## Results and Key Findings
 
-On the held-out later months with the 90-day purge, the custom 1D CNN scored 75.3% accuracy, 75.0% precision, and 91.4% recall at threshold 0.50, with 1,361 false negatives. The GRU scored 75.4% accuracy, 75.0% precision, and 91.7% recall, with 1,311 false negatives. These are exploratory fixed-epoch results.
+On the held-out later months with the 90-day purge, the custom 1D CNN scored 75.3% accuracy, 75.0% precision, and 91.4% recall at threshold 0.50, with 1,360 false negatives. The GRU scored 75.4% accuracy, 75.0% precision, and 91.7% recall, with 1,311 false negatives. These are exploratory fixed-epoch results.
 
 Among tuned tabular models at threshold 0.50, random forest scored 74.1% accuracy and 91.0% recall, with 1,435 false negatives; XGBoost scored 74.2% accuracy and 90.8% recall, with 1,461 false negatives. The accuracy-selected XGBoost threshold of 0.430 scored 72.6% accuracy and 95.9% recall, with 654 false negatives.
 
 The XGBoost threshold selected for zero false negatives in purged training cross-validation produced zero false negatives on this test period, but its 0.035 threshold classified every test customer as churn-risk: accuracy and precision were both 63.3%. This illustrates the tradeoff between avoiding missed churn and limiting false alarms. Rerun notebook 06 after changing features, labels, dependencies, or the data split.
+
+**Do drift and lifecycle features help?** Notebook 08 section 5 retrains the four tuned tabular models, with the same hyperparameters, on three feature sets and scores them on the same held-out months. Adding behavioral drift features raised ROC AUC for every model, by +0.007 to +0.010 (XGBoost 0.784 to 0.792), and the gain held in all 5 held-out months. XGBoost's false negatives fell from 1,461 to 1,310. Adding lifecycle states on top of drift changed ROC AUC by less than 0.001, because the states summarize the same drift inputs. Lifecycle states are therefore kept as an explanation layer rather than a predictor.
+
+**Explanations, early warning and risk summaries.** Notebook 10 explains a 13-feature XGBoost model (90-day features plus drift changes) that matches the full model's held-out ROC AUC (0.791 vs 0.792). The strongest SHAP drivers are orders in the last 90 days, days since the last purchase, share of new products, and 90-day spend. Of 1,726 churn events with a last purchase in Apr–Aug 2011, the model warned about 69.2% before their churn date (last purchase + 90 days). The median warning came 82 days (about 12 weeks) ahead; this is a lower bound, because over half the warnings were already active in the first held-out month. Lifecycle states, by contrast, warn about almost no one ahead of time, since "Went quiet" and "Inactive" require about 3 months of silence. Each held-out customer-month has a plain-English risk summary built only from its scoring-table row.
 
 ## Next Steps
 
