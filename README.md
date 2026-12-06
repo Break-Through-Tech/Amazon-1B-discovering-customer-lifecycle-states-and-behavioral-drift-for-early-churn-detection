@@ -25,6 +25,19 @@
 - Creating a complete customer-month panel with zero-purchase months and backward-looking 30-, 60-, and 90-day behavior features.
 - Comparing four tuned tabular classifiers with a custom 1D CNN and a GRU using chronological evaluation.
 
+## Run the Streamlit dashboard
+
+Run these commands in a Python virtual environment from the repository root.
+
+```bash
+python -m pip install -r requirements-app.txt
+python -m streamlit run app.py
+```
+
+The dashboard opens to the August 2011 customer risk overview. Choose a snapshot from April through August 2011, filter the customer directory by risk level or lifecycle state, and select a row to inspect that customer. The **Customer explorer** also supports searching by customer ID. Each profile includes a risk history through the selected month, purchase activity, and the saved explanation of the model score.
+
+The app reads `data/risk_scores.parquet`, `data/risk_summaries.parquet`, and `data/features_and_label.parquet` from this repository. The modeling workflow below reproduces these historical inputs.
+
 ## Setup and Installation
 
 **1. Clone the repository**
