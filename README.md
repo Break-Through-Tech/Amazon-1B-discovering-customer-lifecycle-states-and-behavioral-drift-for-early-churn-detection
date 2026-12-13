@@ -9,7 +9,7 @@
 | Name                   | GitHub Handle         | Contribution                         |
 | ---------------------- | --------------------- | ------------------------------------ |
 | Cristian Pena          | @cpena-estrada        | Data Engineering, Backend, Pandas    |
-| Addrita Biswas         | @aaayushhhh           | Web Design/Web Development, AI/ML    |
+| Addrita Biswas         | @addritab             | Web Design/Web Development, AI/ML    |
 | Ashley Cruz Lopez      | @ashleyycruz          | Python/Full Stack, AI/ML integration |
 | Medelen Nguyen         | @medelennn24          | Python, Pandas, Sklearn, R           |
 | Harshal Patel          | @Hersh3y              | Python, Applied AI, Backend Dev      |
@@ -24,6 +24,21 @@
 - Defining churn at each month-end snapshot as no purchase in the following 90 days; snapshots without a fully observed future window are excluded.
 - Creating a complete customer-month panel with zero-purchase months and backward-looking 30-, 60-, and 90-day behavior features.
 - Comparing four tuned tabular classifiers with a custom 1D CNN and a GRU using chronological evaluation.
+
+## Project Structure
+
+```text
+├── app.py                         # Streamlit dashboard entry point
+├── app_data.py                    # Dashboard data loading and preparation
+├── customer_detail.py             # Customer profile views
+├── app.css                        # Dashboard styling
+├── data/                          # Raw data, generated features, scores, and models
+├── notebooks/                     # Data preparation, modeling, and analysis notebooks
+├── requirements.txt               # Modeling dependencies
+├── requirements-app.txt           # Dashboard dependencies
+├── Challenge-Project-Overview.md  # Challenge background
+└── Getting-Started-for-Fellows.md # Fellow onboarding guidance
+```
 
 ## Setup and Installation
 
@@ -74,13 +89,30 @@ Data paths in every notebook are relative to the repository root (for example `d
 
 On macOS, XGBoost needs the OpenMP runtime: run `brew install libomp` once if importing `xgboost` fails with a `libomp.dylib` error. The modeling path reads `outliers_handled.parquet` directly; rerun notebook 03 whenever feature or label logic changes.
 
+## Run the Streamlit dashboard
+
+Run these commands in a Python virtual environment from the repository root.
+
+```bash
+python -m pip install -r requirements-app.txt
+python -m streamlit run app.py
+```
+
+The dashboard opens to the August 2011 customer risk overview. Choose a snapshot from April through August 2011, filter the customer directory by risk level or lifecycle state, and select a row to inspect that customer. The **Customer explorer** also supports searching by customer ID. Each profile includes a risk history through the selected month, purchase activity, and the saved explanation of the model score.
+
+The app reads `data/risk_scores.parquet`, `data/risk_summaries.parquet`, and `data/features_and_label.parquet` from this repository. The modeling workflow below reproduces these historical inputs.
+
 ---
 
 ## Project Overview
 
-This Fall 2026 Break Through Tech AI Studio project explores public e-commerce transaction data to predict churn, detect behavior changes, and identify lifecycle states. It is an academic project and does not use Amazon customer data or internal systems.
+This Fall 2026 Break Through Tech AI Studio project aims to give businesses an early warning when customers may stop purchasing. Using historical e-commerce transactions, the team builds monthly customer snapshots, predicts whether each customer will make no purchase in the following 90 days, and examines behavioral drift and lifecycle states to help explain changing risk.
+
+Earlier identification of at-risk customers can help a business prioritize retention outreach and investigate changes in purchasing behavior before relationships are lost. The project evaluates how well its models identify churn while balancing missed churners against false alarms; it does not measure the effectiveness or cost of a retention campaign.
 
 ## Data Exploration
+
+The source is the public [Online Retail II dataset](https://archive.ics.uci.edu/dataset/502/online%2Bretail%2Bii) from the UCI Machine Learning Repository. The included raw Parquet file contains 1,067,371 transaction-line records and eight columns: invoice, stock code, description, quantity, invoice date, price, customer ID, and country. The project derives cleaned transactions and customer-month feature, lifecycle, and risk-scoring tables from this data.
 
 The current cleaned purchase input contains 776,591 rows from December 2009 through December 9, 2011. Notebook 03 builds 75,255 customer-month snapshots for 5,224 customers from December 2009 through August 2011; later snapshots are excluded because their full 90-day label windows are not observable.
 
@@ -128,7 +160,7 @@ The XGBoost threshold selected for zero false negatives in purged training cross
 
 ## License
 
-The project license has not yet been selected. Confirm the choice with the Challenge Advisor before publishing.
+This project is licensed under the [MIT License](LICENSE).
 
 ## References
 
